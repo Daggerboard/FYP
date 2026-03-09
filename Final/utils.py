@@ -1,6 +1,6 @@
 import numpy as np
 import PIL.Image
-import matplotlib.pyplot as plt
+# import matplotlib.pyplot as plt
 import tensorflow as tf
 import cv2
 import os
@@ -108,13 +108,14 @@ def get_video_from_frames(frames,frame_height,frame_width,fps):
 def save_images(frames):
     count = 0
     for frame in frames:
-        path = 'output/frames/frame_{}.png'.format(str(count))
+        path = 'output/images/frame_{}.png'.format(str(count))
         cv2.imwrite(path,frame)
         count += 1
 
 def save_image(frame,count):
     path = 'output/frames/frame_{}.png'.format(str(count))
-    cv2.imwrite(path,frame)
+    tensor_to_image(frame).save(path)
+    # cv2.imwrite(path,frame)
 
 
 
