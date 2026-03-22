@@ -67,22 +67,21 @@ def create_flow_list(index,J,frames):
         if index - i < 0:
             break
         # print(type(frames[index-i][0]))
-        flow_list[i] = tf.convert_to_tensor([get_flow(frames[index-i][0].numpy() * 255, frames[index][0].numpy() * 255)]).numpy() 
+        prev_img = np.ascontiguousarray(frames[index-i][0].numpy() * 255, dtype=np.float32)
+        curr_img = np.ascontiguousarray(frames[index][0].numpy() * 255, dtype=np.float32)
+        flow_list[i] = np.expand_dims(get_flow(prev_img, curr_img), axis=0)
         
-        backward_flow_list[i] = tf.convert_to_tensor([get_flow(frames[index][0].numpy() * 255, frames[index-i][0].numpy() * 255)]).numpy()
+        backward_flow_list[i] = np.expand_dims(get_flow(curr_img, prev_img), axis=0)
         average_flow_list[i] = create_average_flow(flow_list[i], backward_flow_list[i])
 
     return flow_list, backward_flow_list, average_flow_list
 
 def check_disocclusion(warped_flow, backward_flow):
 
-    foward_flow = (warped_flow + backward_flow)
+    # foward_flow = (warped_flow + backward_flow)
     
-    lhs = np.linalg.norm(foward_flow + backward_flow) ** 2
-    rhs = (0.01 * (np.linalg.norm(foward_flow)**2 + np.linalg.norm(backward_flow)**2) + 0.5)
-
-    # lhs = (residual + backward_flow) ** 2
-    # rhs = (0.01 * ((residual)**2 + (backward_flow)**2) + 0.5)
+    lhs = np.linalg.norm(warped_flow + backward_flow) ** 2
+    rhs = (0.01 * (np.linalg.norm(warped_flow)**2 + np.linalg.norm(backward_flow)**2) + 0.5)
 
     return lhs > rhs 
 
@@ -92,10 +91,6 @@ def detect_motion_boundary(a,b,c,d):
     grad_v = np.linalg.norm(c-d) ** 2
 
     rhs = 0.01 * (np.linalg.norm((a,c))**2) + 0.002
-
-    # grad_u = a-b ** 2
-    # grad_v = c-d ** 2
-    # rhs = 0.01 * ((a,c)**2) + 0.002
 
     lhs = grad_u + grad_v
     return lhs > rhs
@@ -128,9 +123,7 @@ def create_c_list(index, average_flow_list, backward_flow_list, J, frames):
 
 def create_c_long(i, c_list, J):
 
-    
-    sum = np.zeros(c_list[i].shape)
-    
+    sum = np.zeros(c_list[i].shape)    
     for x in J:
         if x == i:
             break
